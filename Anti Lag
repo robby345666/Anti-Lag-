@@ -1,0 +1,91 @@
+-- CornWare Anti Lag
+-- Reduces game lag by cleaning up unused instances and throttling graphics
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
+
+if CoreGui:FindFirstChild("CW_AntiLag") then CoreGui.CW_AntiLag:Destroy() end
+
+local Gui = Instance.new("ScreenGui", CoreGui)
+Gui.Name = "CW_AntiLag"
+Gui.ResetOnSpawn = false
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local Frame = Instance.new("Frame", Gui)
+Frame.Size = UDim2.new(0, 200, 0, 80)
+Frame.Position = UDim2.new(0, 10, 0, 10)
+Frame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Frame.BorderSizePixel = 0
+Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 8)
+local stroke = Instance.new("UIStroke", Frame)
+stroke.Color = Color3.fromRGB(255, 140, 0)
+stroke.Thickness = 2
+
+local Title = Instance.new("TextLabel", Frame)
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundTransparency = 1
+Title.Text = "CORNWARE ANTI LAG"
+Title.TextColor3 = Color3.fromRGB(255, 140, 0)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 13
+
+local Status = Instance.new("TextLabel", Frame)
+Status.Size = UDim2.new(1, 0, 0, 20)
+Status.Position = UDim2.new(0, 0, 0, 30)
+Status.BackgroundTransparency = 1
+Status.Text = "Status: Running"
+Status.TextColor3 = Color3.fromRGB(220, 220, 220)
+Status.Font = Enum.Font.Gotham
+Status.TextSize = 11
+
+local FpsLabel = Instance.new("TextLabel", Frame)
+FpsLabel.Size = UDim2.new(1, 0, 0, 20)
+FpsLabel.Position = UDim2.new(0, 0, 0, 50)
+FpsLabel.BackgroundTransparency = 1
+FpsLabel.Text = "FPS: --"
+FpsLabel.TextColor3 = Color3.fromRGB(255, 140, 0)
+FpsLabel.Font = Enum.Font.GothamBold
+FpsLabel.TextSize = 11
+
+-- Undetected: use settings service to lower graphics quietly
+local Settings = UserSettings():GetService("UserGameSettings")
+pcall(function() Settings.SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel1 end)
+
+-- Remove unnecessary particles and effects
+local function cleanEffects()
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+            pcall(function() obj.Enabled = false end)
+        end
+    end
+end
+
+workspace.DescendantAdded:Connect(function(obj)
+    if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+        pcall(function() obj.Enabled = false end)
+    end
+end)
+
+-- FPS counter
+local lastTime = tick()
+local frameCount = 0
+RunService.Heartbeat:Connect(function()
+    frameCount = frameCount + 1
+    local now = tick()
+    if now - lastTime >= 1 then
+        FpsLabel.Text = "FPS: " .. frameCount
+        frameCount = 0
+        lastTime = now
+    end
+end)
+
+task.spawn(function()
+    task.wait(2)
+    cleanEffects()
+    Status.Text = "Status: Optimized"
+    Status.TextColor3 = Color3.fromRGB(0, 220, 80)
+end)
+
+print("[CornWare] Anti Lag loaded")
